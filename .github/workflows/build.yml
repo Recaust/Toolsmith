@@ -1,0 +1,40 @@
+name: Build Toolsmith (1.23.0-pre.4)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Download Vintage Story v1.23.0-pre.4
+        run: |
+          mkdir -p vs_game
+          URL=$(curl -s https://info.vintagestory.at/v1dot23 | grep -oE 'https://cdn\.vintagestory\.at/gamefiles/unstable/vs_server_linux-x64_1\.23\.0-pre\.4\.tar\.gz' | head -n 1)
+          curl -fL "$URL" -o vs.tar.gz
+          tar -xzf vs.tar.gz -C vs_game
+          echo "VINTAGE_STORY=$PWD/vs_game" >> $GITHUB_ENV
+
+      - name: Build Mod
+        run: |
+          if [ -f CakeBuild/CakeBuild.csproj ]; then
+            dotnet run --project CakeBuild/CakeBuild.csproj -- --configuration=Release
+          else
+            dotnet build -c Release
+          fi
+
+      - name: Upload Mod Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: toolsmith-1.23.0-pre.4
+          path: |
+            Releases/*.zip
+            **/bin/Release/**/toolsmith*.zip
