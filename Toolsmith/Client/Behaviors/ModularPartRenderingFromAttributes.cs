@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -192,8 +192,9 @@ namespace Toolsmith.Client.Behaviors {
                         if (tex.BlendedOverlays == null) {
                             tex.BlendedOverlays = Array.Empty<BlendedOverlayTexture>();
                         }
-                        var overlay = new BlendedOverlayTexture();
-                        overlay.Base = new AssetLocation(textureTree.GetAsString(entry.Key) + ".png");
+                        var overlay = new BlendedOverlayTexture {
+                            Base = new AssetLocation(textureTree.GetAsString(entry.Key) + ".png")
+                        };
                         tex.BlendedOverlays = tex.BlendedOverlays.Append(overlay);
                     } else {
                         tex = new CompositeTexture(new AssetLocation(textureTree.GetAsString(entry.Key) + ".png"));
