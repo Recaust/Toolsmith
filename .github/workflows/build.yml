@@ -41,10 +41,10 @@ jobs:
           done
           find tmp_mods -type f -name '*.dll' -exec cp -f {} deps/ \;
           ls -la deps/
-          cat << 'EOF' > Directory.Build.props
+          cat << 'EOF' > Directory.Build.targets
           <Project>
             <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Toolsmith'">
-              <ReferencePath>$(MSBuildThisFileDirectory)deps</ReferencePath>
+              <AssemblySearchPaths>$(AssemblySearchPaths);$(MSBuildThisFileDirectory)deps</AssemblySearchPaths>
             </PropertyGroup>
           </Project>
           EOF
