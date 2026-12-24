@@ -13,7 +13,9 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Download Vintage Story v1.23.0-pre.4
         run: |
@@ -21,25 +23,34 @@ jobs:
           PAGE=$(curl -fsSL https://info.vintagestory.at/v1dot23 || true)
           URL=$(printf '%s\n' "$PAGE" | grep -oE "https?://[^\"'<>[:space:]]*vs_server_linux-x64_1\.23\.0-pre\.4\.tar\.gz" | head -n 1 || true)
           if [ -z "$URL" ]; then
-            echo "No exact match on page. Server tarball strings found:"
-            printf '%s\n' "$PAGE" | grep -oE "[^\"'<>[:space:]]*vs_server_linux-x64_[^\"'<>[:space:]]*\.tar\.gz" | sort -u || true
             URL="https://cdn.vintagestory.at/gamefiles/unstable/vs_server_linux-x64_1.23.0-pre.4.tar.gz"
           fi
-          echo "Downloading: $URL"
           curl -fL "$URL" -o vs.tar.gz
-          file vs.tar.gz
           tar -xzf vs.tar.gz -C vs_game
           API_DLL=$(find vs_game -maxdepth 2 -name VintagestoryAPI.dll | head -n 1)
           test -n "$API_DLL"
           echo "VINTAGE_STORY=$PWD/$(dirname "$API_DLL")" >> "$GITHUB_ENV"
 
-      - name: Build Mod
+      - name: Download Optional Mod References
         run: |
-          if [ -f CakeBuild/CakeBuild.csproj ]; then
-            dotnet run --project CakeBuild/CakeBuild.csproj -- --configuration=Release
-          else
-            dotnet build -c Release
-          fi
+          mkdir -p deps tmp_mods
+          for mod in canjewelry itemrarity 32273 smithingplus; do
+            FILE_URL=$(curl -fsSL "https://mods.vintagestory.at/api/mod/$mod" | jq -r '.mod.releases[0].mainfile')
+            curl -fL "$FILE_URL" -o "tmp_mods/${mod}.zip"
+            unzip -oq "tmp_mods/${mod}.zip" -d "tmp_mods/${mod}"
+          done
+          find tmp_mods -type f -name '*.dll' -exec cp -f {} deps/ \;
+          ls -la deps/
+          cat << 'EOF' > Directory.Build.props
+          <Project>
+            <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Toolsmith'">
+              <ReferencePath>$(MSBuildThisFileDirectory)deps</ReferencePath>
+            </PropertyGroup>
+          </Project>
+          EOF
+
+      - name: Build Mod
+        run: dotnet run --project ZZCakeBuild/CakeBuild.csproj -- --configuration=Release
 
       - name: Upload Mod Artifact
         uses: actions/upload-artifact@v4
