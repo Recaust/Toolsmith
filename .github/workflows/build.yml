@@ -34,7 +34,7 @@ jobs:
       - name: Download Optional Mod References
         run: |
           mkdir -p deps tmp_mods
-          for mod in canjewelry itemrarity 32273 smithingplus; do
+            for mod in canjewelry itemrarity scientificsmithy smithingplus; do
             FILE_URL=$(curl -fsSL "https://mods.vintagestory.at/api/mod/$mod" | jq -r '.mod.releases[0].mainfile')
             curl -fL "$FILE_URL" -o "tmp_mods/${mod}.zip"
             unzip -oq "tmp_mods/${mod}.zip" -d "tmp_mods/${mod}"
