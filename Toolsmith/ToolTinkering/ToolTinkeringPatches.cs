@@ -41,7 +41,7 @@ namespace Toolsmith.ToolTinkering {
                         Type = EnumTransitionType.Dry,
                         FreshHours = NatFloat.createUniform(0, 0),
                         TransitionHours = NatFloat.createUniform(itemstack.GetWetTreatment(), 0f),
-                        TransitionedStack = new JsonItemStack { ResolvedItemstack = itemCopy },
+                        TransitionedStack = new JsonItemStack { Code = itemCopy.Collectible.Code, ResolvedItemstack = itemCopy },
                         TransitionRatio = 1
                     };
 
