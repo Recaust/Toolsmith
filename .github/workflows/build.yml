@@ -18,10 +18,20 @@ jobs:
       - name: Download Vintage Story v1.23.0-pre.4
         run: |
           mkdir -p vs_game
-          URL=$(curl -s https://info.vintagestory.at/v1dot23 | grep -oE 'https://cdn\.vintagestory\.at/gamefiles/unstable/vs_server_linux-x64_1\.23\.0-pre\.4\.tar\.gz' | head -n 1)
+          PAGE=$(curl -fsSL https://info.vintagestory.at/v1dot23 || true)
+          URL=$(printf '%s\n' "$PAGE" | grep -oE "https?://[^\"'<>[:space:]]*vs_server_linux-x64_1\.23\.0-pre\.4\.tar\.gz" | head -n 1 || true)
+          if [ -z "$URL" ]; then
+            echo "No exact match on page. Server tarball strings found:"
+            printf '%s\n' "$PAGE" | grep -oE "[^\"'<>[:space:]]*vs_server_linux-x64_[^\"'<>[:space:]]*\.tar\.gz" | sort -u || true
+            URL="https://cdn.vintagestory.at/gamefiles/unstable/vs_server_linux-x64_1.23.0-pre.4.tar.gz"
+          fi
+          echo "Downloading: $URL"
           curl -fL "$URL" -o vs.tar.gz
+          file vs.tar.gz
           tar -xzf vs.tar.gz -C vs_game
-          echo "VINTAGE_STORY=$PWD/vs_game" >> $GITHUB_ENV
+          API_DLL=$(find vs_game -maxdepth 2 -name VintagestoryAPI.dll | head -n 1)
+          test -n "$API_DLL"
+          echo "VINTAGE_STORY=$PWD/$(dirname "$API_DLL")" >> "$GITHUB_ENV"
 
       - name: Build Mod
         run: |
