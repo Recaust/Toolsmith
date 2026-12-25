@@ -130,9 +130,11 @@ namespace Toolsmith {
             api.RegisterItemClass($"{ModId}:ItemTinkerToolParts", typeof(ItemTinkerToolParts));
             api.RegisterItemClass($"{ModId}:WorkableBits", typeof(ItemWorkableNugget));
 
-            //Register CollectibleTags here
-            string[] itemTags = ["toolsmith-part", "toolsmith-maintenance", "toolsmith-binding", "toolsmith-handle", "toolsmith-head"];
-            api.CollectibleTagRegistry.TryRegister(itemTags);
+            //Register CollectibleTags server-side; client receives synced tags from server
+            if (api.Side.IsServer()) {
+                string[] itemTags = ["toolsmith-part", "toolsmith-maintenance", "toolsmith-binding", "toolsmith-handle", "toolsmith-head"];
+                api.CollectibleTagRegistry.TryRegister(itemTags);
+            }
 
             HarmonyPatch();
         }
@@ -200,11 +202,11 @@ namespace Toolsmith {
         public override void AssetsLoaded(ICoreAPI api) {
             base.AssetsLoaded(api);
 
-            //In 1.22 the CollectibleTagRegistry locks before AssetsFinalize, so tag registration must
-            //happen in AssetsLoaded (or earlier). Both sides need to register so the names and ids
-            //match for the TagSet construction that follows in AssetsFinalize.
-            string[] allTags = ["toolsmith-part", "toolsmith-maintenance", "toolsmith-binding", "toolsmith-handle", "toolsmith-head"];
-            api.CollectibleTagRegistry.Register(allTags);
+            //Tag registration must only run server-side; client locks its synced tag registry before AssetsLoaded.
+            if (api.Side.IsServer()) {
+                string[] allTags = ["toolsmith-part", "toolsmith-maintenance", "toolsmith-binding", "toolsmith-handle", "toolsmith-head"];
+                api.CollectibleTagRegistry.TryRegister(allTags);
+            }
         }
 
         public override void AssetsFinalize(ICoreAPI api) {
